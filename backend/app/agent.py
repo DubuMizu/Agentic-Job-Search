@@ -6,6 +6,14 @@ from app.scorer import calculate_score
 import json
 
 
+def _strip_fences(text: str) -> str:
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1]
+        text = text.rsplit("```", 1)[0]
+    return text.strip()
+
+
 llm = ChatOpenAI(
     model="gpt-4.1-mini",
     api_key=OPENAI_API_KEY
@@ -208,37 +216,55 @@ def recommend_jobs(
     #Final recommendation
 
     recommendation_prompt = f"""
-    You are an internship advisor.
+    You are a generous internship advisor
+    evaluating jobs for a student.
 
-    USER PROFILE
+    SCORING RULES:
+    - Start from the pre-computed score
+      in each job's "score" field
+    - Add 10-20 points if the role is
+      an internship or junior position
+    - Partial skill matches still count —
+      do not penalise for missing niche tools
+    - Interest alignment should push the
+      score up, not down
+    - Scores should reflect opportunity,
+      not perfection — range 40-95
 
-    Skills:
-    {skills}
+    Return ONLY valid JSON.
 
-    Interests:
-    {interests}
+    Format:
 
-    TOP MATCHED JOBS:
+    {{
+    "jobs": [
+        {{
+        "company": "...",
+        "title": "...",
+        "score": 85,
+        "why_match": "...",
+        "missing_skills": "...",
+        "growth": "..."
+        }}
+    ]
+    }}
+
+    User:
+    Skills: {skills}
+    Interests: {interests}
+
+    Jobs:
     {simplified_jobs}
-
-    TASK:
-
-    Rank the BEST 5 jobs.
-
-    For each provide:
-
-    1. Fit score (/100)
-    2. Company name
-    3. Job title
-    4. Why it matches
-    5. Missing skills
-    6. Growth opportunity
-
-    Be concise and practical.
     """
 
     response = llm.invoke(
-        recommendation_prompt
+    recommendation_prompt
     )
 
-    return response.content
+    try:
+        return json.loads(
+            _strip_fences(response.content)
+        )
+    except Exception as e:
+        print("Final parse failed:", e)
+        print("Raw response:", response.content)
+        return {"jobs": []}

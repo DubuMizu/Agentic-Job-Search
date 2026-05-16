@@ -34,6 +34,4 @@ def recommend(
         location=request.location
     )
 
-    return {
-        "recommendation": result
-    }
+    return result

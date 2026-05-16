@@ -19,22 +19,35 @@ def calculate_score(
     )
 
     #Skill match (50)
+    skill_aliases = {
+        "python": ["python", "python3"],
+        "react": ["react", "reactjs", "react.js"],
+        "fastapi": ["fastapi", "fast api"],
+        "unity": ["unity", "unity3d", "unity 3d"],
+        "javascript": ["javascript", "js", "node.js", "nodejs"],
+        "typescript": ["typescript", "ts"],
+        "java": ["java", "spring boot"],
+        "sql": ["sql", "postgresql", "mysql"],
+    }
+
     matched_skills = []
 
     for skill in user_skills:
 
-        if skill.lower() in description:
+        aliases = skill_aliases.get(
+            skill.lower(),
+            [skill.lower()]
+        )
 
-            matched_skills.append(
-                skill
-            )
+        if any(
+            alias in description or alias in title
+            for alias in aliases
+        ):
+            matched_skills.append(skill)
 
     skill_score = (
         len(matched_skills)
-        / max(
-            len(user_skills),
-            1
-        )
+        / max(len(user_skills), 1)
     ) * 50
 
     score += skill_score
@@ -127,12 +140,8 @@ def calculate_score(
 
     for keyword in bad_keywords:
 
-        if (
-            keyword in title
-            or keyword
-            in description
-        ):
-            score -= 20
+        if keyword in title:
+            score -= 10
 
     return max(
         min(round(score), 100),
