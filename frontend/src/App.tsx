@@ -2,6 +2,8 @@ import { useState, useRef, useLayoutEffect } from "react";
 import { recommendJobs } from "./services/api";
 import type { Job } from "./types/job";
 import JobCard from "./components/JobCard";
+import TagInput from "./components/TagInput";
+import LoadingScreen from "./components/LoadingScreen";
 
 const CARDS_PER_ROW = 4;
 
@@ -13,6 +15,9 @@ function App() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [location, setLocation] = useState("Singapore");
   const [lineCaps, setLineCaps] = useState<number[]>([]);
   const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
 
@@ -42,20 +47,16 @@ function App() {
     setLineCaps(caps);
   }, [jobs]);
 
-  const handleSearch = async () => {
+  const handleSearch = async (forceRefresh = false) => {
     setLoading(true);
     setError("");
     setJobs([]);
     setExpandedIndex(null);
 
     try {
-      const payload = {
-        skills: ["Python", "FastAPI", "React", "Unity"],
-        interests: ["AI", "fintech", "gaming"],
-        location: "Singapore",
-      };
+      const payload = { skills, interests, location };
 
-      const result = await recommendJobs(payload);
+      const result = await recommendJobs(payload, forceRefresh);
       setJobs([...result.jobs].sort((a, b) => b.score - a.score));
       setView("results");
     } catch (error) {
@@ -77,6 +78,8 @@ function App() {
     setExpandedIndex(expandedIndex === index ? null : index);
   };
 
+  if (loading) return <LoadingScreen />;
+
   if (view === "home") {
     return (
       <div style={{
@@ -88,7 +91,46 @@ function App() {
         gap: "1.5rem",
       }}>
         <h1 style={{ fontSize: "2.5rem", margin: 0 }}>AI Job Agent</h1>
-        <button onClick={handleSearch} disabled={loading} style={{ padding: "0.75rem 2rem", fontSize: "1rem" }}>
+
+        <TagInput
+          label="Skills"
+          tags={skills}
+          onChange={setSkills}
+          placeholder="e.g. Python, React..."
+        />
+        <TagInput
+          label="Interests"
+          tags={interests}
+          onChange={setInterests}
+          placeholder="e.g. AI, fintech..."
+        />
+
+        <div style={{ width: "100%", maxWidth: "420px" }}>
+          <label style={{ display: "block", marginBottom: "0.4rem", fontSize: "0.85rem", color: "#a0a0b0" }}>
+            Location
+          </label>
+          <input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="e.g. Singapore"
+            style={{
+              width: "100%",
+              padding: "0.5rem",
+              borderRadius: "8px",
+              border: "1px solid #444",
+              backgroundColor: "#13131a",
+              color: "inherit",
+              fontSize: "0.9rem",
+              boxSizing: "border-box",
+            }}
+          />
+        </div>
+
+        <button
+          onClick={() => handleSearch()}
+          disabled={loading || skills.length === 0 || interests.length === 0}
+          style={{ padding: "0.75rem 2rem", fontSize: "1rem" }}
+        >
           {loading ? "Searching..." : "Find Jobs"}
         </button>
         {error && <p style={{ color: "red" }}>{error}</p>}
@@ -110,6 +152,21 @@ function App() {
         }}
       >
         ← Home
+      </button>
+
+      <button
+        onClick={() => handleSearch(true)}
+        disabled={loading}
+        style={{
+          position: "fixed",
+          top: "1.5rem",
+          left: "8rem",
+          padding: "0.5rem 1.25rem",
+          fontSize: "0.9rem",
+          cursor: "pointer",
+        }}
+      >
+        {loading ? "Refreshing..." : "↺ Refresh"}
       </button>
 
       <div style={{

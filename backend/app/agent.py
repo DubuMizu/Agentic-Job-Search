@@ -83,7 +83,7 @@ def recommend_jobs(
 
     try:
         queries_json = json.loads(
-            query_response.content
+            _strip_fences(query_response.content)
         )
 
         queries = queries_json[

@@ -23,6 +23,8 @@ export default function JobCard({ job, isExpanded, onClick, lineClamp, titleRef 
         display: "flex",
         flexDirection: "column",
         minHeight: "140px",
+        width: "100%",
+        boxSizing: "border-box",
       }}
     >
       <h3
