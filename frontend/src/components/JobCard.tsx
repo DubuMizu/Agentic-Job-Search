@@ -60,7 +60,7 @@ export default function JobCard({ job, isExpanded, onClick, lineClamp, titleRef 
       </div>
 
       <div style={{
-        maxHeight: isExpanded ? "400px" : "0",
+        maxHeight: isExpanded ? "1000px" : "0",
         overflow: "hidden",
         transition: "max-height 0.35s ease",
       }}>
@@ -68,6 +68,23 @@ export default function JobCard({ job, isExpanded, onClick, lineClamp, titleRef 
           <p style={{ margin: "0 0 0.5rem 0" }}><strong>Why it fits:</strong> {job.why_match}</p>
           <p style={{ margin: "0 0 0.5rem 0" }}><strong>Missing skills:</strong> {job.missing_skills}</p>
           <p style={{ margin: 0 }}><strong>Growth:</strong> {job.growth}</p>
+          {job.apply_link && (
+            <a
+              href={job.apply_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                display: "inline-block",
+                marginTop: "1rem",
+                color: "#7eb8f7",
+                fontSize: "0.85rem",
+                textDecoration: "underline",
+              }}
+            >
+              View Job Listing →
+            </a>
+          )}
         </div>
       </div>
     </div>

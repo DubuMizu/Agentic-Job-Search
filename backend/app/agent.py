@@ -205,6 +205,9 @@ def recommend_jobs(
             "score":
                 job.get("score"),
 
+            "apply_link":
+                job.get("apply_link"),
+
             "description":
                 (
                     job.get(
@@ -261,10 +264,21 @@ def recommend_jobs(
     )
 
     try:
-        return json.loads(
+        result = json.loads(
             _strip_fences(response.content)
         )
     except Exception as e:
         print("Final parse failed:", e)
         print("Raw response:", response.content)
         return {"jobs": []}
+
+    link_map = {
+        (job.get("title"), job.get("company")): job.get("apply_link")
+        for job in simplified_jobs
+    }
+
+    for job in result.get("jobs", []):
+        key = (job.get("title"), job.get("company"))
+        job["apply_link"] = link_map.get(key)
+
+    return result

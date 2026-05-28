@@ -4,6 +4,8 @@ import type { Job } from "./types/job";
 import JobCard from "./components/JobCard";
 import TagInput from "./components/TagInput";
 import LoadingScreen from "./components/LoadingScreen";
+import AuthModal from "./components/AuthModal";
+import { useAuth } from "./context/AuthContext";
 
 const CARDS_PER_ROW = 4;
 
@@ -18,6 +20,8 @@ function App() {
   const [skills, setSkills] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [location, setLocation] = useState("Singapore");
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const { user, authLoading, logout } = useAuth();
   const [lineCaps, setLineCaps] = useState<number[]>([]);
   const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
 
@@ -78,7 +82,7 @@ function App() {
     setExpandedIndex(expandedIndex === index ? null : index);
   };
 
-  if (loading) return <LoadingScreen />;
+  if (authLoading || loading) return <LoadingScreen />;
 
   if (view === "home") {
     return (
@@ -90,6 +94,26 @@ function App() {
         height: "100vh",
         gap: "1.5rem",
       }}>
+        <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem", display: "flex", gap: "0.75rem", alignItems: "center" }}>
+          {user ? (
+            <>
+              <span style={{ fontSize: "0.85rem", color: "#a0a0b0" }}>{user.email}</span>
+              <button onClick={logout} style={{ padding: "0.4rem 1rem", fontSize: "0.85rem", cursor: "pointer" }}>
+                Log Out
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setShowAuthModal(true)} style={{ padding: "0.4rem 1rem", fontSize: "0.85rem", cursor: "pointer" }}>
+                Log In
+              </button>
+              <button onClick={() => setShowAuthModal(true)} style={{ padding: "0.4rem 1rem", fontSize: "0.85rem", cursor: "pointer" }}>
+                Sign Up
+              </button>
+            </>
+          )}
+        </div>
+
         <h1 style={{ fontSize: "2.5rem", margin: 0 }}>AI Job Agent</h1>
 
         <TagInput
@@ -127,13 +151,15 @@ function App() {
         </div>
 
         <button
-          onClick={() => handleSearch()}
-          disabled={loading || skills.length === 0 || interests.length === 0}
+          onClick={() => user ? handleSearch() : setShowAuthModal(true)}
+          disabled={skills.length === 0 || interests.length === 0}
           style={{ padding: "0.75rem 2rem", fontSize: "1rem" }}
         >
-          {loading ? "Searching..." : "Find Jobs"}
+          Find Jobs
         </button>
         {error && <p style={{ color: "red" }}>{error}</p>}
+
+        {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
       </div>
     );
   }

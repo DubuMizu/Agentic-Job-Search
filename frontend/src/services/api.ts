@@ -1,11 +1,9 @@
 import axios from "axios";
-import type {
-  JobRequest,
-  JobResponse
-} from "../types/job";
+import { auth } from "../firebase";
+import { getCachedResult, setCachedResult } from "./userCache";
+import type { JobRequest, JobResponse } from "../types/job";
 
-const API_URL =
-  "http://127.0.0.1:8000";
+const API_URL = "http://127.0.0.1:8000";
 
 function payloadKey(payload: JobRequest): string {
   const stable = {
@@ -16,26 +14,32 @@ function payloadKey(payload: JobRequest): string {
   return btoa(JSON.stringify(stable));
 }
 
-export const recommendJobs =
-  async (
-    payload: JobRequest,
-    forceRefresh = false
-  ): Promise<JobResponse> => {
+export const recommendJobs = async (
+  payload: JobRequest,
+  forceRefresh = false
+): Promise<JobResponse> => {
+  const uid = auth.currentUser?.uid;
+  const idempotencyKey = forceRefresh
+    ? crypto.randomUUID()
+    : payloadKey(payload);
 
-    const idempotencyKey = forceRefresh
-      ? crypto.randomUUID()
-      : payloadKey(payload);
+  if (uid && !forceRefresh) {
+    const cached = await getCachedResult(uid, idempotencyKey);
+    if (cached) {
+      console.log("Firebase cache hit");
+      return cached;
+    }
+  }
 
-    const response =
-      await axios.post<JobResponse>(
-        `${API_URL}/recommend`,
-        payload,
-        {
-          headers: {
-            "X-Idempotency-Key": idempotencyKey,
-          },
-        }
-      );
+  const response = await axios.post<JobResponse>(
+    `${API_URL}/recommend`,
+    payload,
+    { headers: { "X-Idempotency-Key": idempotencyKey } }
+  );
 
-    return response.data;
+  if (uid) {
+    await setCachedResult(uid, idempotencyKey, response.data);
+  }
+
+  return response.data;
 };

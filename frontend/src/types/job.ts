@@ -5,6 +5,7 @@ export interface Job {
   why_match: string;
   missing_skills: string;
   growth: string;
+  apply_link?: string;
 }
 
 export interface JobRequest {
