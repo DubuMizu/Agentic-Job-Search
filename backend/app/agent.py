@@ -16,8 +16,12 @@ def _strip_fences(text: str) -> str:
 
 llm = ChatOpenAI(
     model="gpt-4.1-mini",
-    api_key=OPENAI_API_KEY
+    api_key=OPENAI_API_KEY,
+    max_tokens=2000
 )
+
+# Each query costs one JSearch call
+MAX_QUERIES = 10
 
 
 def recommend_jobs(
@@ -88,7 +92,7 @@ def recommend_jobs(
 
         queries = queries_json[
             "queries"
-        ]
+        ][:MAX_QUERIES]
 
     except Exception as e:
 

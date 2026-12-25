@@ -1,9 +1,10 @@
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.models import JobRequest
 from app.agent import recommend_jobs
 from app.idempotency import get_cached, set_cached
+from app.rate_limit import check_rate_limit, client_ip
 
 app = FastAPI()
 
@@ -27,6 +28,7 @@ def home():
 @app.post("/recommend")
 def recommend(
     request: JobRequest,
+    http_request: Request,
     x_idempotency_key: str | None = Header(default=None)
 ):
 
@@ -35,6 +37,9 @@ def recommend(
         if cached is not None:
             print(f"Cache hit: {x_idempotency_key}")
             return cached
+
+    # Cache hits are free, so only new searches count
+    check_rate_limit(client_ip(http_request))
 
     result = recommend_jobs(
         skills=request.skills,

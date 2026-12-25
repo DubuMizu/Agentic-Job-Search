@@ -1,4 +1,5 @@
 import { useState, useRef, useLayoutEffect } from "react";
+import { isAxiosError } from "axios";
 import { recommendJobs } from "./services/api";
 import type { Job } from "./types/job";
 import JobCard from "./components/JobCard";
@@ -65,7 +66,11 @@ function App() {
       setView("results");
     } catch (error) {
       console.error(error);
-      setError("Something went wrong. Is the backend running?");
+      if (isAxiosError(error) && error.response?.status === 429) {
+        setError(error.response.data.detail);
+      } else {
+        setError("Something went wrong. Is the backend running?");
+      }
     } finally {
       setLoading(false);
     }
@@ -194,6 +199,8 @@ function App() {
       >
         {loading ? "Refreshing..." : "↺ Refresh"}
       </button>
+
+      {error && <p style={{ color: "red" }}>{error}</p>}
 
       <div style={{
         display: "grid",
