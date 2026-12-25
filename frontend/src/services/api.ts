@@ -24,10 +24,15 @@ export const recommendJobs = async (
     : payloadKey(payload);
 
   if (uid && !forceRefresh) {
-    const cached = await getCachedResult(uid, idempotencyKey);
-    if (cached) {
-      console.log("Firebase cache hit");
-      return cached;
+    // The cache is optional, so a Firebase error shouldn't stop the search
+    try {
+      const cached = await getCachedResult(uid, idempotencyKey);
+      if (cached) {
+        console.log("Firebase cache hit");
+        return cached;
+      }
+    } catch (error) {
+      console.warn("Firebase cache read failed:", error);
     }
   }
 
@@ -38,7 +43,11 @@ export const recommendJobs = async (
   );
 
   if (uid) {
-    await setCachedResult(uid, idempotencyKey, response.data);
+    try {
+      await setCachedResult(uid, idempotencyKey, response.data);
+    } catch (error) {
+      console.warn("Firebase cache write failed:", error);
+    }
   }
 
   return response.data;
