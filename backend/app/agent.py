@@ -4,6 +4,7 @@ from app.config import OPENAI_API_KEY
 from app.scorer import calculate_score
 
 import json
+import re
 
 
 def _strip_fences(text: str) -> str:
@@ -12,6 +13,27 @@ def _strip_fences(text: str) -> str:
         text = text.split("\n", 1)[1]
         text = text.rsplit("```", 1)[0]
     return text.strip()
+
+
+COMPANY_SUFFIXES = {
+    "corp", "corporation", "inc", "ltd", "limited",
+    "llc", "pte", "pvt", "co", "company"
+}
+
+
+def _job_key(job: dict, location: str) -> tuple[str, str]:
+    """Match the same job listed as "Acme Corp." and "Acme Corp. Singapore"."""
+    title = re.findall(r"\w+", (job.get("title") or "").lower())
+    company = re.findall(r"\w+", (job.get("company") or "").lower())
+
+    ignored = COMPANY_SUFFIXES | set(
+        re.findall(r"\w+", location.lower())
+    )
+
+    while len(company) > 1 and company[-1] in ignored:
+        company.pop()
+
+    return " ".join(title), " ".join(company)
 
 
 llm = ChatOpenAI(
@@ -144,12 +166,7 @@ def recommend_jobs(
 
     for job in all_jobs:
 
-        key = (
-            f"{job.get('title', '')}"
-            f"{job.get('company', '')}"
-        ).lower()
-
-        unique_jobs[key] = job
+        unique_jobs[_job_key(job, location)] = job
 
     jobs = list(
         unique_jobs.values()

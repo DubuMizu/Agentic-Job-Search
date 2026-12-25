@@ -21,7 +21,7 @@ app.add_middleware(
 def home():
     return {
         "message":
-        "AI Job Agent Running"
+        "AI Internship Finder Running"
     }
 
 

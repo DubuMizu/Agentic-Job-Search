@@ -119,7 +119,7 @@ function App() {
           )}
         </div>
 
-        <h1 style={{ fontSize: "2.5rem", margin: 0 }}>AI Job Agent</h1>
+        <h1 style={{ fontSize: "2.5rem", margin: 0 }}>AI Internship Finder</h1>
 
         <TagInput
           label="Skills"

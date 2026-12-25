@@ -29,11 +29,12 @@ export default function JobCard({ job, isExpanded, onClick, lineClamp, titleRef 
     >
       <h3
         ref={titleRef}
+        title={job.title}
         style={{
           margin: "0",
           fontSize: "0.95rem",
           flex: 1,
-          ...(lineClamp != null && lineClamp < 99 && {
+          ...(!isExpanded && lineClamp != null && lineClamp < 99 && {
             display: "-webkit-box",
             WebkitLineClamp: lineClamp,
             WebkitBoxOrient: "vertical" as const,
